@@ -1,8 +1,9 @@
 import { Essentia, EssentiaWASM } from 'essentia.js';
+import { SongDetails } from './types';
 
-export function analysis(sample: Float32Array) {
+export function songAnalysis(sample: Float32Array): SongDetails {
   let essentia = new Essentia(EssentiaWASM);
   const vector = essentia.arrayToVector(sample);
-  let songDetails = essentia.KeyExtractor(vector);
+  let songDetails: SongDetails = essentia.KeyExtractor(vector);
   return songDetails;
 }

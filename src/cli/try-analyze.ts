@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { analysis } from '../core/analyze';
+import { songAnalysis } from '../core/analyze';
+import { toCamelot } from '../core/camelot';
 
 const path = process.argv[2];
 if (!path) {
@@ -24,4 +25,7 @@ function decode(path: string): Float32Array {
 
 const sample = decode(path);
 console.log(`Decoded ${(sample.length / 44100).toFixed(1)}s of audio`);
-console.log(analysis(sample));
+let songdetails = songAnalysis(sample);
+
+console.log(songdetails);
+console.log(toCamelot(`${songdetails.key}-${songdetails.scale}`));
