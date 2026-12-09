@@ -1,5 +1,5 @@
-appId: com.electron.app
-productName: crate-digger
+appId: com.cratedigger.app
+productName: Crate Digger
 directories:
   buildResources: build
 files:

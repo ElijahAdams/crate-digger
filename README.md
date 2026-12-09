@@ -1,34 +1,14 @@
-# crate-digger
+# Crate Digger
 
-An Electron application with React and TypeScript
+> **Work in progress.**
 
-## Recommended IDE Setup
+A macOS desktop assistant for DJs. Crate Digger analyzes your local music library and, while you play, suggests the next tracks that mix well with what's on now, each with a short reason. You can steer it in plain language ("keep building, but go darker"). You always choose what plays; the app never touches your decks.
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+## Running it
 
-## Project Setup
-
-### Install
+Requirements: macOS, Node, Yarn, and ffmpeg (`brew install ffmpeg`).
 
 ```bash
-$ npm install
-```
-
-### Development
-
-```bash
-$ npm run dev
-```
-
-### Build
-
-```bash
-# For windows
-$ npm run build:win
-
-# For macOS
-$ npm run build:mac
-
-# For Linux
-$ npm run build:linux
+yarn install
+yarn dev
 ```
