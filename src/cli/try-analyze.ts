@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { songAnalysis } from '../core/analyze';
-import { toCamelot } from '../core/camelot';
+import { getCompatibleKeys } from '../core/camelot';
 
 const path = process.argv[2];
 if (!path) {
@@ -28,4 +28,5 @@ console.log(`Decoded ${(sample.length / 44100).toFixed(1)}s of audio`);
 let songdetails = songAnalysis(sample);
 
 console.log(songdetails);
-console.log(toCamelot(`${songdetails.key}-${songdetails.scale}`));
+const compatibleKey = songdetails.camelotKey ? getCompatibleKeys(songdetails.camelotKey) : [];
+console.log('compatible keys ' + compatibleKey);

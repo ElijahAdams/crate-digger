@@ -13,8 +13,11 @@ export type Track = {
   source: 'analysis' | 'user';
 };
 
-export type SongDetails = {
+export type AnalysisResults = {
   key: string;
   scale: string;
-  strength: number;
+  keyStrength: number;
+  camelotKey?: Camelot;
+  bpm: number;
+  bpmConfidence: number;
 };

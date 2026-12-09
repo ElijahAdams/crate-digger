@@ -1,9 +1,26 @@
 import { Essentia, EssentiaWASM } from 'essentia.js';
-import { SongDetails } from './types';
+import { AnalysisResults } from './types';
+import { toCamelot } from './camelot';
 
-export function songAnalysis(sample: Float32Array): SongDetails {
-  let essentia = new Essentia(EssentiaWASM);
+const essentia = new Essentia(EssentiaWASM);
+
+export function songAnalysis(sample: Float32Array): AnalysisResults {
   const vector = essentia.arrayToVector(sample);
-  let songDetails: SongDetails = essentia.KeyExtractor(vector);
-  return songDetails;
+  try {
+    let { key, scale, strength } = essentia.KeyExtractor(vector);
+    let camelotKey = toCamelot(`${key}-${scale}`);
+    let { bpm, confidence } = essentia.RhythmExtractor2013(vector);
+    return {
+      key,
+      scale,
+      keyStrength: strength,
+      camelotKey,
+      bpm: Math.round(bpm),
+      bpmConfidence: confidence
+    };
+  } catch (e) {
+    throw new Error('Essentia analysis failed', { cause: e });
+  } finally {
+    vector.delete();
+  }
 }

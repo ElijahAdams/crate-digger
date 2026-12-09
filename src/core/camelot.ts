@@ -31,3 +31,22 @@ KEYMAP.set('a#-major', '6B');
 export function toCamelot(key: string): Camelot | undefined {
   return KEYMAP.get(key.toLowerCase().trim());
 }
+
+export function getCompatibleKeys(currentKey: Camelot): Camelot[] {
+  const camelotMax = 12;
+  const response: Camelot[] = [currentKey];
+
+  // current key's letter and nunmber for finding adjacent keys
+  const camelotKeyNumber = parseInt(currentKey);
+  const camelotKeyLetter = currentKey.at(-1);
+
+  const leftKeyNumber = ((camelotKeyNumber + 10) % camelotMax) + 1;
+  const rightKeyNumber = (camelotKeyNumber % camelotMax) + 1;
+  const oppositeLetter = camelotKeyLetter === 'A' ? 'B' : 'A';
+
+  const leftKey: Camelot = `${leftKeyNumber}${camelotKeyLetter}` as Camelot;
+  const rightKey: Camelot = `${rightKeyNumber}${camelotKeyLetter}` as Camelot;
+
+  response.push(leftKey, rightKey, `${camelotKeyNumber}${oppositeLetter}` as Camelot);
+  return response;
+}
