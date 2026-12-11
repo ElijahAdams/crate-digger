@@ -5,12 +5,14 @@ export type Track = {
   artist: string;
   title: string;
   genre?: string;
-  bpm: number;
-  key: Camelot;
-  energy: number;
+  key?: Camelot;
+  energy?: number;
   durationSec: number;
   description?: string;
   source: 'analysis' | 'user';
+  bpm: number;
+  keyStrength: number;
+  bpmConfidence: number;
 };
 
 export type AnalysisResults = {
