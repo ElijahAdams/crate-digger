@@ -11,7 +11,7 @@ if (!path) {
 /**
  * Decodes an audio file into raw samples using ffmpeg.
  * @param path - Path to the song file
- * @returns { Float32Array } of mono samples at 44.1 kHz.
+ * @returns  mono samples at 44.1 kHz.
  */
 function decode(path: string): Float32Array {
   const buf = execFileSync(

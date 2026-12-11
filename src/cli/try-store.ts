@@ -7,7 +7,7 @@ upsertTrack(db, {
   artist: 'Test Artist',
   title: 'Test Song',
   description: 'This a dope song',
-  durationSec: 180,
+  durationSec: 181,
   bpm: 124,
   bpmConfidence: 3.2,
   key: '8A',

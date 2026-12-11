@@ -1,5 +1,5 @@
 import { DatabaseSync, SQLOutputValue } from 'node:sqlite';
-import { Track } from './types';
+import type { Track } from './types';
 
 /**
  * Opens (or creates) the SQLite database at `path` and ensures the schema exists.
@@ -28,7 +28,8 @@ export function openDb(path: string): DatabaseSync {
 }
 
 /**
- * Inserts a track into the tracks table.
+ * Inserts a track, or updates it if the id already exists.
+ * Rows edited by the user (source = 'user') are never overwritten.
  * @param db - Open database from openDb.
  * @param track - Track to save.
  */
@@ -39,6 +40,18 @@ export function upsertTrack(db: DatabaseSync, track: Track): void {
       bpm, bpm_confidence, camelot_key, key_strength,
       source, analyzed_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      path = excluded.path,
+      artist = excluded.artist,
+      title = excluded.title,
+      description = excluded.description,
+      duration_sec = excluded.duration_sec,
+      bpm = excluded.bpm,
+      bpm_confidence = excluded.bpm_confidence,
+      camelot_key = excluded.camelot_key,
+      key_strength = excluded.key_strength,
+      analyzed_at = excluded.analyzed_at
+    WHERE tracks.source != 'user'
   `);
   stmt.run(
     track.id,
@@ -56,6 +69,11 @@ export function upsertTrack(db: DatabaseSync, track: Track): void {
   );
 }
 
+/**
+ * Convert a db track row into a Track object.
+ * @param row - a db row representing a track
+ * @returns track based on the db row
+ */
 export function rowToTrack(row: Record<string, any>): Track {
   return {
     id: row.id,
@@ -72,13 +90,25 @@ export function rowToTrack(row: Record<string, any>): Track {
   };
 }
 
+/**
+ * Retrieves a track from the db.
+ * @param db - Open database from openDb.
+ * @param id - The id of the track
+ * @returns the track object for the song
+ */
 export function getTrack(db: DatabaseSync, id: string): Track | undefined {
   const row: Record<string, SQLOutputValue> | undefined = db
-    .prepare('SELECT * from tracks where id = ?')
+    .prepare('SELECT * FROM tracks WHERE id = ?')
     .get(id);
   return row ? rowToTrack(row) : undefined;
 }
 
+/**
+ * Checks if the track exists in the db.
+ * @param db - Open database from openDb.
+ * @param id - The id of the track
+ * @returns true if the track exists.
+ */
 export function hasTrack(db: DatabaseSync, id: string): boolean {
   return getTrack(db, id) !== undefined;
 }
