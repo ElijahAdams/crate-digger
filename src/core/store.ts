@@ -112,3 +112,28 @@ export function getTrack(db: DatabaseSync, id: string): Track | undefined {
 export function hasTrack(db: DatabaseSync, id: string): boolean {
   return getTrack(db, id) !== undefined;
 }
+
+/**
+ * Retrieves every track in the db.
+ * @param db - Open database from openDb.
+ * @returns All tracks, or an empty array if there are none.
+ */
+export function getAllTracks(db: DatabaseSync): Track[] {
+  // .all() always returns an array (empty when there are no rows), never undefined
+  const rows: Record<string, SQLOutputValue>[] = db.prepare('SELECT * FROM tracks').all();
+  return rows.map(rowToTrack);
+}
+
+/**
+ * Finds tracks whose title contains the query (case-insensitive).
+ * @param db - Open database from openDb.
+ * @param query - Part of a title, e.g. "gold rings".
+ * @returns Matching tracks, or an empty array if none match.
+ */
+export function findTrackByTitle(db: DatabaseSync, query: string): Track[] {
+  // % on both sides means "contains"; without them LIKE only matches the exact title
+  const rows: Record<string, SQLOutputValue>[] = db
+    .prepare('SELECT * FROM tracks WHERE title LIKE ?')
+    .all(`%${query.trim()}%`);
+  return rows.map(rowToTrack);
+}
