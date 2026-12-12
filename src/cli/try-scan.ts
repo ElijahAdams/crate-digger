@@ -7,4 +7,7 @@ if (!path) {
   process.exit(1);
 }
 const db = openDb('./crate.db');
-scanFolder(db, path);
+scanFolder(db, path).catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

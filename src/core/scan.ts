@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { join, parse } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { parseFile } from 'music-metadata';
 import { hasTrack, upsertTrack } from './store';
 import { decode } from './decode';
 import { songAnalysis } from './analyze';
@@ -37,43 +38,61 @@ export function makeId(path: string): string {
 }
 
 /**
+ * Reads artist and title from the file's tags. Falls back to the file name for
+ * the title when tags are missing or unreadable.
+ * @param path - Full path to the audio file.
+ * @returns The artist (empty if unknown) and title.
+ */
+export async function readTags(path: string): Promise<{ artist: string; title: string }> {
+  const fallbackTitle = parse(path).name;
+  try {
+    const { common } = await parseFile(path, { skipCovers: true });
+    return { artist: common.artist ?? '', title: common.title ?? fallbackTitle };
+  } catch {
+    return { artist: '', title: fallbackTitle };
+  }
+}
+
+/**
  * Finds every audio file in a folder (including subfolders), analyzes the ones
  * not already in the db, and saves them. Files that fail are logged and skipped.
  * @param db - Open database from openDb.
  * @param path - Folder to scan.
  */
-export function scanFolder(db: DatabaseSync, path: string): void {
+export async function scanFolder(db: DatabaseSync, path: string): Promise<void> {
   const songFiles = findAudioFiles(path);
-  songFiles.forEach((sf, i) => {
+  // for...of instead of forEach so each await finishes before the next file
+  for (const [i, sf] of songFiles.entries()) {
     const id = makeId(sf);
-    const title = parse(sf).name;
-    if (!hasTrack(db, id)) {
-      try {
-        const sample = decode(sf);
-        const songdetails = songAnalysis(sample);
-
-        const track: Track = {
-          id,
-          path: sf,
-          artist: '', // TODO add artist name with music-metadata
-          title,
-          description: '',
-          durationSec: sample.length / 44100,
-          bpm: songdetails.bpm,
-          bpmConfidence: songdetails.bpmConfidence,
-          key: songdetails.camelotKey,
-          keyStrength: songdetails.keyStrength,
-          source: 'analysis'
-        };
-        upsertTrack(db, track);
-        console.log(
-          `[${i + 1}/${songFiles.length}] recorded ${title} with Camelot key: ${songdetails.camelotKey}`
-        );
-      } catch (e) {
-        console.log(`[${i + 1}/${songFiles.length}] ${title} could not be recorded`, e);
-      }
-    } else {
-      console.log(`[${i + 1}/${songFiles.length}] skipped ${title} already recorded`);
+    const progress = `[${i + 1}/${songFiles.length}]`;
+    if (hasTrack(db, id)) {
+      console.log(`${progress} skipped ${parse(sf).name} already recorded`);
+      continue;
     }
-  });
+    try {
+      const { artist, title } = await readTags(sf);
+      const sample = decode(sf);
+      const songdetails = songAnalysis(sample);
+
+      const track: Track = {
+        id,
+        path: sf,
+        artist,
+        title,
+        description: '',
+        durationSec: sample.length / 44100,
+        bpm: songdetails.bpm,
+        bpmConfidence: songdetails.bpmConfidence,
+        key: songdetails.camelotKey,
+        keyStrength: songdetails.keyStrength,
+        source: 'analysis'
+      };
+      upsertTrack(db, track);
+      console.log(
+        `${progress} recorded ${artist || 'Unknown'} - ${title} with Camelot key: ${songdetails.camelotKey}`
+      );
+    } catch (e) {
+      console.log(`${progress} ${parse(sf).name} could not be recorded`, e);
+    }
+  }
 }
