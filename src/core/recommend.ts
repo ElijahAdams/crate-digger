@@ -1,4 +1,5 @@
 import { getCompatibleKeys } from './camelot';
+import { TRACK_SUGGESTION_AMOUNT, type Suggestion } from './prompt';
 import type { Track } from './types';
 
 /** How far a candidate's BPM can be from the current track's, as a fraction (0.06 = ±6%). */
@@ -97,4 +98,72 @@ export function rankCandidates(
       return b.score - a.score;
     })
     .slice(0, limit);
+}
+
+/** A validated suggestion: a real library track and the model's reason for it. */
+export type TrackPick = { track: Track; reason: string };
+
+/**
+ * Checks the model's answer and maps its row numbers back to tracks.
+ * Valid means exactly TRACK_SUGGESTION_AMOUNT picks, no repeats, and every number
+ * between 1 and candidates.length.
+ * @param suggestion - The parsed model output.
+ * @param candidates - The ranked candidates that were sent in the prompt, in the same order.
+ * @returns The picks as tracks with reasons, or null if the answer is invalid.
+ */
+export function validatePicks(suggestion: Suggestion, candidates: Track[]): TrackPick[] | null {
+  const suggestionSet = new Set(suggestion.picks.map((p) => p.pick));
+
+  const validLength =
+    suggestion.picks.length === TRACK_SUGGESTION_AMOUNT &&
+    suggestionSet.size === TRACK_SUGGESTION_AMOUNT;
+  // Ensure every suggestion is within the candidates range.
+  const validIds = suggestion.picks.every((p) => {
+    return p.pick > 0 && p.pick <= candidates.length;
+  });
+  if (validLength && validIds) {
+    return suggestion.picks.map((p) => {
+      return { track: candidates[p.pick - 1], reason: p.reason };
+    });
+  }
+  return null;
+}
+
+/**
+ * Explains a candidate in plain words, for picks made without the model.
+ * Example: "score only: same key, +2 BPM" or "score only: relative key, -1 BPM (double time)".
+ * @param candidate - A track that already passed filterCandidates.
+ * @param current - The track playing now.
+ * @returns A short reason string.
+ */
+export function describeMatch(candidate: Track, current: Track): string {
+  let keyText = 'relative key';
+  if (candidate.key === current.key) keyText = 'same key';
+  else if (candidate.key?.at(-1) === current.key?.at(-1)) keyText = 'next key on the wheel';
+
+  // compare against whichever of same / double / half time is closest
+  const targets = [
+    { bpm: current.bpm, label: '' },
+    { bpm: current.bpm * 2, label: ' (double time)' },
+    { bpm: current.bpm / 2, label: ' (half time)' }
+  ];
+  const nearest = targets.reduce((best, t) =>
+    Math.abs(candidate.bpm - t.bpm) < Math.abs(candidate.bpm - best.bpm) ? t : best
+  );
+  const diff = Math.round(candidate.bpm - nearest.bpm);
+  const bpmText = diff === 0 ? 'same BPM' : `${diff > 0 ? '+' : ''}${diff} BPM`;
+
+  return `score only: ${keyText}, ${bpmText}${nearest.label}`;
+}
+
+/**
+ * The offline / failure fallback: the top ranked candidates with score-based reasons.
+ * @param ranked - Output of rankCandidates (best first).
+ * @param current - The track playing now.
+ * @returns picks to the limit of TRACK_SUGGESTION_AMOUNT.
+ */
+export function fallbackPicks(ranked: ScoredTrack[], current: Track): TrackPick[] {
+  return ranked
+    .slice(0, TRACK_SUGGESTION_AMOUNT)
+    .map((r) => ({ track: r.track, reason: describeMatch(r.track, current) }));
 }

@@ -4,8 +4,8 @@ import { join, parse } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { parseFile } from 'music-metadata';
 import { hasTrack, upsertTrack } from './store';
-import { decode } from './decode';
-import { songAnalysis } from './analyze';
+
+import { decode, songAnalysis } from './analyze';
 import type { Track } from './types';
 
 /**

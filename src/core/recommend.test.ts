@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { bpmDistance, filterCandidates, rankCandidates, scoreTrack } from './recommend';
+import {
+  bpmDistance,
+  describeMatch,
+  fallbackPicks,
+  filterCandidates,
+  rankCandidates,
+  scoreTrack,
+  validatePicks
+} from './recommend';
 import type { Camelot, Track } from './types';
 
 /** Builds a test track; only id, bpm and key matter for these tests. */
@@ -119,5 +127,67 @@ describe('rankCandidates', () => {
 
   test('returns an empty list for no candidates', () => {
     expect(rankCandidates([], current)).toEqual([]);
+  });
+});
+
+describe('validatePicks', () => {
+  const candidates = Array.from({ length: 5 }, (_, i) => track(`c${i + 1}`, 124, '8A'));
+  const picks = (...nums: number[]) => ({ picks: nums.map((n) => ({ pick: n, reason: `r${n}` })) });
+
+  test('maps row numbers back to tracks, in order', () => {
+    expect(validatePicks(picks(2, 5, 1), candidates)).toEqual([
+      { track: candidates[1], reason: 'r2' },
+      { track: candidates[4], reason: 'r5' },
+      { track: candidates[0], reason: 'r1' }
+    ]);
+  });
+
+  test.each([
+    { nums: [1, 2], why: 'only 2 picks' },
+    { nums: [1, 2, 3, 4], why: '4 picks' },
+    { nums: [1, 1, 2], why: 'a repeated pick' },
+    { nums: [0, 1, 2], why: 'row 0 does not exist' },
+    { nums: [1, 2, 6], why: 'row 6 is past the end' }
+  ])('rejects $nums ($why)', ({ nums }) => {
+    expect(validatePicks(picks(...nums), candidates)).toBeNull();
+  });
+});
+
+describe('describeMatch', () => {
+  const current = track('current', 124, '8A');
+
+  test.each([
+    { candidate: track('a', 124, '8A'), expected: 'score only: same key, same BPM' },
+    { candidate: track('b', 126, '9A'), expected: 'score only: next key on the wheel, +2 BPM' },
+    { candidate: track('c', 121, '8B'), expected: 'score only: relative key, -3 BPM' },
+    { candidate: track('d', 250, '8A'), expected: 'score only: same key, +2 BPM (double time)' },
+    { candidate: track('e', 62, '8A'), expected: 'score only: same key, same BPM (half time)' }
+  ])('$candidate.id: $expected', ({ candidate, expected }) => {
+    expect(describeMatch(candidate, current)).toBe(expected);
+  });
+});
+
+describe('fallbackPicks', () => {
+  const current = track('current', 124, '8A');
+
+  test('takes the top 3 ranked, with score-only reasons', () => {
+    const ranked = rankCandidates(
+      [
+        track('swap', 124, '8B'),
+        track('same', 124, '8A'),
+        track('right', 124, '9A'),
+        track('x', 125, '8B')
+      ],
+      current
+    );
+    const result = fallbackPicks(ranked, current);
+    expect(result.map((p) => p.track.id)).toEqual(['same', 'right', 'swap']);
+    expect(result.every((p) => p.reason.startsWith('score only:'))).toBe(true);
+  });
+
+  test('returns fewer than 3 when there are fewer candidates', () => {
+    expect(
+      fallbackPicks(rankCandidates([track('same', 124, '8A')], current), current)
+    ).toHaveLength(1);
   });
 });
