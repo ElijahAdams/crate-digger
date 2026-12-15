@@ -29,6 +29,48 @@ function isNear(bpm: number, target: number): boolean {
   return withinBmpTolerance;
 }
 
+/** A track's feature scores as 0-100 ranks within the library (higher = more of it). */
+export type FeaturePercentiles = { energy?: number; dance?: number; bright?: number };
+
+/**
+ * Ranks every track by one feature and returns each track's percentile (0-100).
+ * Tracks missing the value are left out, so they get no score instead of a fake 0.
+ * @param tracks - The whole library.
+ * @param getValue - Picks the feature to rank by, e.g. (t) => t.energy.
+ * @returns Map of track id to percentile.
+ */
+function rankBy(tracks: Track[], getValue: (t: Track) => number | undefined): Map<string, number> {
+  const withValue = tracks.filter((t) => getValue(t) != null);
+  // copy first: .sort() reorders the array it is called on
+  const sorted = [...withValue].sort((a, b) => getValue(a)! - getValue(b)!);
+  const ranks = new Map<string, number>();
+  sorted.forEach((t, i) => ranks.set(t.id, Math.round(((i + 1) / sorted.length) * 100)));
+  return ranks;
+}
+
+/**
+ * Turns raw energy, danceability and brightness into 0-100 ranks within the library,
+ * so the model can compare them ("bright 85" = brighter than 85% of the library).
+ * Call once per request with getAllTracks, then look tracks up by id.
+ * @param tracks - The whole library.
+ * @returns Map of track id to its percentiles.
+ */
+export function toPercentiles(tracks: Track[]): Map<string, FeaturePercentiles> {
+  const energy = rankBy(tracks, (t) => t.energy);
+  const dance = rankBy(tracks, (t) => t.danceability);
+  const bright = rankBy(tracks, (t) => t.brightness);
+
+  const result = new Map<string, FeaturePercentiles>();
+  for (const t of tracks) {
+    result.set(t.id, {
+      energy: energy.get(t.id),
+      dance: dance.get(t.id),
+      bright: bright.get(t.id)
+    });
+  }
+  return result;
+}
+
 /**
  * Narrows the library to tracks that can be mixed after the current one:
  * BPM within ±BPM_TOLERANCE, key compatible on the Camelot wheel, and not the current track.
@@ -37,10 +79,15 @@ function isNear(bpm: number, target: number): boolean {
  * @param current - The track playing now.
  * @returns The tracks that pass every rule, in their original order.
  */
-export function filterCandidates(tracks: Track[], current: Track): Track[] {
+export function filterCandidates(
+  tracks: Track[],
+  current: Track,
+  playedTracks: Set<string> = new Set()
+): Track[] {
   if (!current.key) return [];
   const compatibleKeys = getCompatibleKeys(current.key);
   return tracks.filter((t) => {
+    if (playedTracks.has(t.id)) return false;
     if (t.id === current.id) return false;
     if (!t.key || !compatibleKeys.includes(t.key)) return false;
     return (

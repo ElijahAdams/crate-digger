@@ -11,13 +11,20 @@ export function songAnalysis(sample: Float32Array): AnalysisResults {
     let { key, scale, strength } = essentia.KeyExtractor(vector);
     let camelotKey = toCamelot(`${key}-${scale}`);
     let { bpm, confidence } = essentia.RhythmExtractor2013(vector);
+    // The defaults fit our audio (44.1 kHz mono from decode), so only the signal is passed.
+    const { rms } = essentia.RMS(vector);
+    const { danceability } = essentia.Danceability(vector);
+    const { centroid } = essentia.SpectralCentroidTime(vector);
     return {
       key,
       scale,
       keyStrength: strength,
       camelotKey,
       bpm: Math.round(bpm),
-      bpmConfidence: confidence
+      bpmConfidence: confidence,
+      energy: rms,
+      danceability,
+      brightness: centroid
     };
   } catch (e) {
     throw new Error('Essentia analysis failed', { cause: e });

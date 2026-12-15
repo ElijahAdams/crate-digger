@@ -77,6 +77,18 @@ describe('filterCandidates', () => {
   test('returns nothing when the current track has no key', () => {
     expect(filterCandidates([track('same', 124, '8A')], track('current', 124))).toEqual([]);
   });
+
+  test('skips tracks that were already played', () => {
+    const played = track('played', 124, '8A');
+    const fresh = track('fresh', 124, '8A');
+    expect(filterCandidates([played, fresh], current, new Set(['played']))).toEqual([fresh]);
+  });
+
+  test('keeps every match when nothing was played', () => {
+    const a = track('a', 124, '8A');
+    const b = track('b', 124, '8A');
+    expect(filterCandidates([a, b], current, new Set())).toEqual([a, b]);
+  });
 });
 
 describe('scoreTrack', () => {

@@ -28,6 +28,7 @@ const ranked = rankCandidates(
   ],
   current
 );
+const percentiles = new Map(); // features don't affect these tests
 // ranked order: same, right, left, swap (rows 1-4 in the prompt)
 const answer = (...nums: number[]) => ({
   picks: nums.map((n) => ({ pick: n, reason: `vibe ${n}` }))
@@ -36,13 +37,14 @@ const answer = (...nums: number[]) => ({
 describe('getSuggestions', () => {
   test('uses the model picks when they are valid', async () => {
     const fake = vi.fn().mockResolvedValue(answer(4, 1, 2));
-    const result = await getSuggestions(current, ranked, 'darker', fake);
+    const result = await getSuggestions(current, ranked, percentiles, 'darker', fake);
     expect(result.source).toBe('model');
     expect(result.picks.map((p) => p.track.id)).toEqual(['swap', 'same', 'right']);
     expect(result.picks.at(0)?.reason).toBe('vibe 4');
     expect(fake).toHaveBeenCalledWith(
       current,
       ranked.map((r) => r.track),
+      percentiles,
       'darker'
     );
   });
@@ -52,7 +54,7 @@ describe('getSuggestions', () => {
     { why: 'the call throws', fake: () => Promise.reject(new Error('offline')) },
     { why: 'the answer is invalid', fake: () => Promise.resolve(answer(1, 2, 99)) }
   ])('falls back to score-only picks when $why', async ({ fake }) => {
-    const result = await getSuggestions(current, ranked, undefined, fake);
+    const result = await getSuggestions(current, ranked, percentiles, undefined, fake);
     expect(result.source).toBe('score');
     expect(result.picks.map((p) => p.track.id)).toEqual(['same', 'right', 'left']);
     expect(result.picks.every((p) => p.reason.startsWith('score only:'))).toBe(true);
@@ -60,7 +62,7 @@ describe('getSuggestions', () => {
 
   test('skips the model when there are fewer candidates than the required amount', async () => {
     const fake = vi.fn();
-    const result = await getSuggestions(current, ranked.slice(0, 2), undefined, fake);
+    const result = await getSuggestions(current, ranked.slice(0, 2), percentiles, undefined, fake);
     expect(fake).not.toHaveBeenCalled();
     expect(result).toEqual({
       source: 'score',

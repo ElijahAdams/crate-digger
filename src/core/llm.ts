@@ -3,6 +3,7 @@ import { buildUserMessage, SuggestionSchema, SYSTEM_RULES, type Suggestion } fro
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { Track } from './types';
 import { styleText } from 'node:util';
+import type { FeaturePercentiles } from './recommend';
 
 /** Default model for suggestions. Override with CRATE_MODEL in .env (e.g. claude-haiku-5-5). */
 const DEFAULT_MODEL = 'claude-opus-5-5';
@@ -49,9 +50,15 @@ export function getClient(): Anthropic {
 export async function suggestNext(
   current: Track,
   candidates: Track[],
+  percentiles: Map<string, FeaturePercentiles>,
   vibe?: string
 ): Promise<Suggestion | null> {
-  const messages: Anthropic.MessageParam[] = buildUserMessage(current, candidates, vibe);
+  const messages: Anthropic.MessageParam[] = buildUserMessage(
+    current,
+    candidates,
+    percentiles,
+    vibe
+  );
 
   const response = await getClient().messages.parse({
     model: getModel(),

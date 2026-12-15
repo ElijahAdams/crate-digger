@@ -1,6 +1,5 @@
-import { songAnalysis } from '../core/analyze';
+import { decode, songAnalysis } from '../core/analyze';
 import { getCompatibleKeys } from '../core/camelot';
-import { decode } from '../core/decode';
 
 const path = process.argv[2];
 if (!path) {

@@ -21,7 +21,10 @@ export function openDb(path: string): DatabaseSync {
       camelot_key TEXT,
       key_strength REAL,
       source TEXT NOT NULL DEFAULT 'analysis',
-      analyzed_at TEXT
+      analyzed_at TEXT,
+      energy REAL,
+      danceability REAL,
+      brightness REAL
     );
   `);
   return db;
@@ -38,8 +41,8 @@ export function upsertTrack(db: DatabaseSync, track: Track): void {
     INSERT INTO tracks (
       id, path, artist, title, description, duration_sec,
       bpm, bpm_confidence, camelot_key, key_strength,
-      source, analyzed_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      source, energy, danceability, brightness, analyzed_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       path = excluded.path,
       artist = excluded.artist,
@@ -50,7 +53,10 @@ export function upsertTrack(db: DatabaseSync, track: Track): void {
       bpm_confidence = excluded.bpm_confidence,
       camelot_key = excluded.camelot_key,
       key_strength = excluded.key_strength,
-      analyzed_at = excluded.analyzed_at
+      analyzed_at = excluded.analyzed_at,
+      energy = excluded.energy,
+      danceability = excluded.danceability,
+      brightness = excluded.brightness
     WHERE tracks.source != 'user'
   `);
   stmt.run(
@@ -65,6 +71,9 @@ export function upsertTrack(db: DatabaseSync, track: Track): void {
     track.key ?? null,
     track.keyStrength ?? null,
     track.source,
+    track.energy ?? null,
+    track.danceability ?? null,
+    track.brightness ?? null,
     new Date().toISOString()
   );
 }
@@ -86,7 +95,10 @@ export function rowToTrack(row: Record<string, any>): Track {
     bpm: row.bpm,
     key: row.camelot_key,
     keyStrength: row.key_strength,
-    bpmConfidence: row.bpm_confidence
+    bpmConfidence: row.bpm_confidence,
+    energy: row.energy,
+    danceability: row.danceability,
+    brightness: row.brightness
   };
 }
 

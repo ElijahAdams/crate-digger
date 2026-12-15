@@ -85,7 +85,10 @@ export async function scanFolder(db: DatabaseSync, path: string): Promise<void> 
         bpmConfidence: songdetails.bpmConfidence,
         key: songdetails.camelotKey,
         keyStrength: songdetails.keyStrength,
-        source: 'analysis'
+        source: 'analysis',
+        energy: songdetails.energy,
+        danceability: songdetails.danceability,
+        brightness: songdetails.brightness
       };
       upsertTrack(db, track);
       console.log(

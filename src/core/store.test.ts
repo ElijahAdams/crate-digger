@@ -14,7 +14,10 @@ const fakeTrack: Track = {
   bpmConfidence: 3.2,
   key: '8A',
   keyStrength: 0.8,
-  source: 'analysis'
+  source: 'analysis',
+  brightness: 1,
+  danceability: 2,
+  energy: 3
 };
 
 function countTracks(db: DatabaseSync): number {

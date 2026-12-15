@@ -1,6 +1,12 @@
 import { suggestNext } from './llm';
 import { TRACK_SUGGESTION_AMOUNT } from './prompt';
-import { fallbackPicks, validatePicks, type ScoredTrack, type TrackPick } from './recommend';
+import {
+  fallbackPicks,
+  type FeaturePercentiles,
+  validatePicks,
+  type ScoredTrack,
+  type TrackPick
+} from './recommend';
 import type { Track } from './types';
 
 /** The final  picks, and whether the model or the scorer chose them. */
@@ -19,6 +25,7 @@ export type SuggestionResult = { picks: TrackPick[]; source: 'model' | 'score' }
 export async function getSuggestions(
   current: Track,
   ranked: ScoredTrack[],
+  percentiles: Map<string, FeaturePercentiles>,
   vibe?: string,
   suggest: typeof suggestNext = suggestNext
 ): Promise<SuggestionResult> {
@@ -26,7 +33,7 @@ export async function getSuggestions(
 
   if (candidates.length >= TRACK_SUGGESTION_AMOUNT) {
     try {
-      const suggestion = await suggest(current, candidates, vibe);
+      const suggestion = await suggest(current, candidates, percentiles, vibe);
       const picks = suggestion ? validatePicks(suggestion, candidates) : null;
       if (picks) return { picks, source: 'model' };
       console.warn('Model answer was missing or invalid; using score-only picks.');
