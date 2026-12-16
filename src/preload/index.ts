@@ -1,22 +1,31 @@
-import { contextBridge } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
+/**
+ * Preload script: runs before the React page loads, with access to a small part of Electron.
+ *
+ * Its only job is to expose a safe, typed API on `window.crate`. Each method sends a named
+ * message to the main process (handled in src/main/ipc.ts) and returns its answer as a promise.
+ * React calls `window.crate.getTracks()` and never sees ipcRenderer, Node, or the db.
+ *
+ * Why not expose ipcRenderer itself? Then any script in the page could send any message.
+ * A fixed list of methods means the UI can only do these few things.
+ */
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { CrateApi } from './index.d';
 
-// Custom APIs for renderer
-const api = {}
+const crate: CrateApi = {
+  pickFolder: () => ipcRenderer.invoke('library:pick-folder'),
+  scanFolder: (folder) => ipcRenderer.invoke('library:scan', folder),
+  onScanProgress: (callback) => {
+    // Wrap the callback so React never receives the Electron event object.
+    const listener = (_event: IpcRendererEvent, done: number, total: number): void =>
+      callback(done, total);
+    ipcRenderer.on('library:scan-progress', listener);
+    return () => ipcRenderer.removeListener('library:scan-progress', listener);
+  },
+  getTracks: () => ipcRenderer.invoke('tracks:all'),
+  getSuggestions: (currentId, playedIds, vibe) =>
+    ipcRenderer.invoke('suggest:get', currentId, playedIds, vibe)
+};
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error(error)
-  }
-} else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-ignore (define in dts)
-  window.api = api
-}
+// contextBridge copies `crate` into the page's isolated world as window.crate.
+// Context isolation is on by default in Electron, so this is the supported way to share it.
+contextBridge.exposeInMainWorld('crate', crate);

@@ -4,13 +4,11 @@ import {
   fallbackPicks,
   type FeaturePercentiles,
   validatePicks,
-  type ScoredTrack,
-  type TrackPick
+  type ScoredTrack
 } from './recommend';
-import type { Track } from './types';
+import type { SuggestionResult, Track } from './types';
 
-/** The final  picks, and whether the model or the scorer chose them. */
-export type SuggestionResult = { picks: TrackPick[]; source: 'model' | 'score' };
+export type { SuggestionResult } from './types';
 
 /**
  * Asks the model for a number of picks and falls back to the scorer's top picks when the call

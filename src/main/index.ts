@@ -2,10 +2,15 @@ import { app, shell, BrowserWindow } from 'electron';
 import { join } from 'path';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import icon from '../../resources/icon.png?asset';
+import { openDb } from '../core/store';
+import { registerIpc } from './ipc';
+
+// Kept here so IPC handlers can parent dialogs to it. null until created, or after it closes.
+let mainWindow: BrowserWindow | null = null;
 
 function createWindow(): void {
   // Create the browser window.
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     title: 'Crate Digger',
     width: 900,
     height: 670,
@@ -19,7 +24,10 @@ function createWindow(): void {
   });
 
   mainWindow.on('ready-to-show', () => {
-    mainWindow.show();
+    mainWindow?.show();
+  });
+  mainWindow.on('closed', () => {
+    mainWindow = null;
   });
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -49,6 +57,12 @@ app.whenReady().then(() => {
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window);
   });
+
+  // The db lives in the app's data folder (~/Library/Application Support/crate-digger on Mac),
+  // not the project folder, so the packaged app can write to it.
+  const db = openDb(join(app.getPath('userData'), 'crate.db'));
+  console.log('Library db:', join(app.getPath('userData'), 'crate.db'));
+  registerIpc(db, () => mainWindow);
 
   createWindow();
 

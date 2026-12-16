@@ -1,6 +1,6 @@
 import { getCompatibleKeys } from './camelot';
 import { TRACK_SUGGESTION_AMOUNT, type Suggestion } from './prompt';
-import type { Track } from './types';
+import type { Track, TrackPick } from './types';
 
 /** How far a candidate's BPM can be from the current track's, as a fraction (0.06 = ±6%). */
 export const BPM_TOLERANCE = 0.06;
@@ -147,8 +147,7 @@ export function rankCandidates(
     .slice(0, limit);
 }
 
-/** A validated suggestion: a real library track and the model's reason for it. */
-export type TrackPick = { track: Track; reason: string };
+export type { TrackPick } from './types';
 
 /**
  * Checks the model's answer and maps its row numbers back to tracks.

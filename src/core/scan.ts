@@ -58,8 +58,13 @@ export async function readTags(path: string): Promise<{ artist: string; title: s
  * not already in the db, and saves them. Files that fail are logged and skipped.
  * @param db - Open database from openDb.
  * @param path - Folder to scan.
+ * @param onProgress - Optional; called after each file (skipped, saved or failed) with files done and total.
  */
-export async function scanFolder(db: DatabaseSync, path: string): Promise<void> {
+export async function scanFolder(
+  db: DatabaseSync,
+  path: string,
+  onProgress?: (done: number, total: number) => void
+): Promise<void> {
   const songFiles = findAudioFiles(path);
   // for...of instead of forEach so each await finishes before the next file
   for (const [i, sf] of songFiles.entries()) {
@@ -67,6 +72,7 @@ export async function scanFolder(db: DatabaseSync, path: string): Promise<void> 
     const progress = `[${i + 1}/${songFiles.length}]`;
     if (hasTrack(db, id)) {
       console.log(`${progress} skipped ${parse(sf).name} already recorded`);
+      onProgress?.(i + 1, songFiles.length);
       continue;
     }
     try {
@@ -97,5 +103,6 @@ export async function scanFolder(db: DatabaseSync, path: string): Promise<void> 
     } catch (e) {
       console.log(`${progress} ${parse(sf).name} could not be recorded`, e);
     }
+    onProgress?.(i + 1, songFiles.length);
   }
 }

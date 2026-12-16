@@ -69,3 +69,9 @@ export type AnalysisResults = {
   /** Spectral centroid in Hz; higher sounds brighter, lower sounds darker. */
   brightness: number;
 };
+
+/** A validated suggestion: a real library track and the reason it was picked. */
+export type TrackPick = { track: Track; reason: string };
+
+/** The final picks, and whether the model or the score-only fallback chose them. */
+export type SuggestionResult = { picks: TrackPick[]; source: 'model' | 'score' };
