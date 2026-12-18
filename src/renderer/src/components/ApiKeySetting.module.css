@@ -1,0 +1,20 @@
+.apiKey {
+  display: flex;
+  gap: 8px;
+}
+.apiKey input {
+  width: 220px;
+}
+
+@media (max-width: 820px) {
+  .apiKey input {
+    width: 160px;
+  }
+}
+
+/* Inside the header's dropdown menu in narrow windows */
+@media (max-width: 520px) {
+  .apiKey input {
+    flex: 1;
+  }
+}

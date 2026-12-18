@@ -1,0 +1,13 @@
+.library {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Inside the header's dropdown menu in narrow windows */
+@media (max-width: 520px) {
+  .library {
+    justify-content: space-between;
+  }
+}

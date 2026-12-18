@@ -1,0 +1,304 @@
+/* ---------- Header ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  background: rgb(13 14 18 / 0.85);
+  backdrop-filter: blur(10px);
+}
+.brand {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  margin-right: auto;
+}
+.brand span {
+  color: var(--accent);
+}
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* Toggles that only appear in small windows */
+.menuToggle,
+.notesToggle {
+  display: none;
+}
+
+/* ---------- Main ---------- */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.search {
+  position: relative;
+}
+.searchInput {
+  padding: 14px 16px;
+  font-size: 16px;
+  border-radius: var(--radius);
+}
+.results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+.result :global(.track-text) {
+  flex: 1;
+}
+.result.active {
+  background: var(--surface-2);
+}
+
+.emptyState {
+  padding: 64px 24px;
+  text-align: center;
+  color: var(--muted);
+}
+.emptyState h2 {
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 22px;
+}
+
+/* Two columns when there is room: now playing on the left, picks on the right */
+.layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.nowPlaying {
+  position: sticky;
+  top: 80px;
+  /* A sticky panel taller than the window can't be scrolled, so let it scroll itself */
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.nowPlaying .cover {
+  /* !important beats the fixed size the Cover component sets inline */
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  font-size: 48px;
+}
+.nowPlaying .title {
+  font-size: 20px;
+  white-space: normal;
+}
+.nowPlaying .description {
+  font-size: 13px;
+}
+.nowPlaying button {
+  align-self: flex-start;
+}
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* ---------- Narrow windows ---------- */
+@media (max-width: 820px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .nowPlaying {
+    position: static;
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    align-items: start;
+  }
+  .nowPlaying :global(.label),
+  .nowPlaying :global(.pills),
+  .notes,
+  .notesToggle,
+  .playedCount {
+    grid-column: 1 / -1;
+  }
+  .content,
+  .topbar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* ---------- Sidebar: a tall, narrow window beside the DJ app ---------- */
+@media (max-width: 520px) {
+  .topbar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  .menuToggle {
+    display: block;
+    padding: 4px 10px;
+  }
+  /* Header actions become a dropdown panel under the header */
+  .headerActions {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 8px;
+    right: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+  }
+  .headerActions.open {
+    display: flex;
+  }
+
+  .content {
+    gap: 14px;
+    padding: 12px;
+  }
+  .searchInput {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .nowPlaying {
+    grid-template-columns: 56px 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+  .nowPlaying .cover {
+    font-size: 22px; /* the ♪ placeholder, so it stays square at this size */
+  }
+  .nowPlaying .title {
+    font-size: 16px;
+  }
+  .emptyState {
+    padding: 32px 8px;
+  }
+}
+
+/* ---------- Strip: a wide, short window above or below the DJ app ---------- */
+@media (max-height: 560px) and (min-width: 521px) {
+  .topbar {
+    position: static;
+    padding: 8px 16px;
+  }
+  .content {
+    gap: 12px;
+    padding: 12px 16px;
+    max-width: none;
+  }
+  .searchInput {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .layout {
+    grid-template-columns: 220px 1fr;
+    gap: 16px;
+  }
+  .nowPlaying {
+    position: static;
+    padding: 12px;
+    gap: 8px;
+  }
+  /* Only the essentials of the playing track; notes open from their toggle */
+  .nowPlaying .cover,
+  .notes:not(.open) {
+    display: none;
+  }
+  .notesToggle {
+    display: block;
+  }
+  .nowPlaying .title {
+    font-size: 16px;
+  }
+  .next {
+    gap: 10px;
+  }
+  .emptyState {
+    padding: 24px;
+  }
+}
+
+/* ---------- Mini sidebar: very narrow, only what you need mid-set ---------- */
+@media (max-width: 380px) {
+  .content {
+    gap: 10px;
+    padding: 8px;
+  }
+  .nowPlaying {
+    grid-template-columns: 40px 1fr;
+    padding: 10px;
+  }
+  .nowPlaying :global(.label),
+  .nowPlaying :global(.pills),
+  .playedCount {
+    display: none;
+  }
+  .notesToggle {
+    display: block;
+  }
+  .notes:not(.open) {
+    display: none;
+  }
+}
+
+/* ---------- Thin strip: very short and wide ---------- */
+@media (max-height: 420px) and (min-width: 521px) {
+  .topbar {
+    padding: 6px 16px;
+  }
+  .content {
+    gap: 8px;
+    padding: 8px 16px;
+  }
+  .nowPlaying :global(.label),
+  .playedCount {
+    display: none;
+  }
+}

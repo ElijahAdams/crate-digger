@@ -1,0 +1,185 @@
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.sectionHead h2 {
+  font-size: 16px;
+}
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.model {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.score {
+  background: rgb(255 184 77 / 0.15);
+  color: #ffb84d;
+}
+.empty {
+  color: var(--muted);
+}
+
+/* Cards wrap to as many columns as fit, at least 220px wide each */
+.cards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  padding: 0;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color 0.15s;
+}
+.card:hover {
+  border-color: #3a3f4c;
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cardTop :global(.track-text) {
+  flex: 1;
+}
+/* Card titles get two lines before truncating, since cards are narrow */
+.card :global(.title) {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+.rank {
+  align-self: flex-start;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.reason {
+  flex: 1;
+  color: #c3c6d1;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.card button {
+  width: 100%;
+}
+
+/* Loading placeholder that gently pulses */
+.skeleton {
+  min-height: 210px;
+  background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Sidebar: cards become compact rows */
+@media (max-width: 520px) {
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .card {
+    gap: 8px;
+    padding: 12px;
+  }
+  .card .cover {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  .skeleton {
+    min-height: 140px;
+  }
+  .reason {
+    font-size: 12px;
+  }
+  .card button {
+    padding: 6px 10px;
+  }
+}
+
+/* Strip: short window, cards side by side with clamped reasons */
+@media (max-height: 560px) and (min-width: 521px) {
+  .sectionHead {
+    margin-bottom: 8px;
+  }
+  .cards {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    gap: 8px;
+    padding: 10px;
+  }
+  .card .cover {
+    width: 36px !important;
+    height: 36px !important;
+  }
+  .reason {
+    font-size: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .skeleton {
+    min-height: 140px;
+  }
+}
+
+/* Mini sidebar */
+@media (max-width: 380px) {
+  .sectionHead {
+    margin-bottom: 6px;
+  }
+  .card {
+    gap: 6px;
+    padding: 10px;
+  }
+  .card :global(.pills) {
+    display: none;
+  }
+  .card .cover {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .reason {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* Thin strip */
+@media (max-height: 420px) and (min-width: 521px) {
+  .sectionHead,
+  .card :global(.pills) {
+    display: none;
+  }
+  .reason {
+    -webkit-line-clamp: 1;
+    max-height: 1.5em;
+  }
+  .card button {
+    margin-top: auto; /* keep buttons lined up when titles take two lines */
+    padding: 4px 10px;
+  }
+}

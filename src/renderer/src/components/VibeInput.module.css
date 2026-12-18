@@ -1,0 +1,54 @@
+.vibe {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vibeRow {
+  display: flex;
+  gap: 8px;
+}
+.vibeRow button {
+  flex-shrink: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+/* "✎ custom" only appears in small windows, where the text box is hidden */
+.customToggle {
+  display: none;
+}
+
+/* Sidebar: chips scroll sideways instead of wrapping onto many lines */
+@media (max-width: 520px) {
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chip {
+    flex-shrink: 0;
+  }
+}
+
+/* Mini sidebar and thin strip: chips only, until "custom" opens the text box */
+@media (max-width: 380px), (max-height: 420px) and (min-width: 521px) {
+  .vibe:not(.customOpen) .vibeRow {
+    display: none;
+  }
+  .customToggle {
+    display: block;
+  }
+}

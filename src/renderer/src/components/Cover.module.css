@@ -1,0 +1,13 @@
+.cover {
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+.placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 18px;
+  background: linear-gradient(135deg, #252836, #1a1c24);
+}

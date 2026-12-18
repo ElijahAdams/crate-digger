@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { SuggestionResult, Track } from '../../core/types';
 import { LibraryBar } from './components/LibraryBar';
 import ProgressBar from './components/ProgressBar';
@@ -6,7 +6,9 @@ import SuggestionCards from './components/SuggestionCards';
 import VibeInput from './components/VibeInput';
 import Cover from './components/Cover';
 import ApiKeySetting from './components/ApiKeySetting';
+import KeyPill from './components/KeyPill';
 import Fuse from 'fuse.js';
+import styles from './App.module.css';
 
 function App(): React.JSX.Element {
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -17,6 +19,10 @@ function App(): React.JSX.Element {
   const [vibe, setVibe] = useState<string>('');
   const [currentTrackDescription, setCurrentTrackDescription] = useState<string>('');
   const latestPick = useRef('');
+  const [activeIndex, setActiveIndex] = useState(0); // highlighted search result
+  const [menuOpen, setMenuOpen] = useState(false); // header actions in small windows
+  const [notesOpen, setNotesOpen] = useState(false); // notes editor in small windows
+  const searchInput = useRef<HTMLInputElement>(null);
 
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const fuse = useMemo(
@@ -48,9 +54,40 @@ function App(): React.JSX.Element {
     });
   }, []);
 
+  // Press "/" anywhere (outside a text field) to jump to the search box.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (
+        e.key === '/' &&
+        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+      ) {
+        e.preventDefault();
+        searchInput.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const handleSearch = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.target.value;
     setSearchText(input);
+    setActiveIndex(0);
+  };
+
+  // Arrow keys move through results, Enter picks, Escape closes.
+  const handleSearchKeys = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((i) => Math.min(i + 1, searchValues.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((i) => Math.max(i - 1, 0));
+    } else if (e.key === 'Enter' && searchValues[activeIndex]) {
+      selectTrack(searchValues[activeIndex].item);
+    } else if (e.key === 'Escape') {
+      setSearchText('');
+    }
   };
 
   // Clicking a result makes it the track playing now and closes the list.
@@ -88,40 +125,129 @@ function App(): React.JSX.Element {
     setCurrent(updatedTrack);
   };
 
+  const descriptionChanged = current
+    ? currentTrackDescription !== (current.description ?? '')
+    : false;
+
   return (
-    <main className="app">
+    <div>
+      <header className={styles.topbar}>
+        <h1 className={styles.brand}>
+          Crate <span>Digger</span>
+        </h1>
+        {/* Small windows fold these into a menu; wide windows show them inline */}
+        <button
+          className={`ghost ${styles.menuToggle}`}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? '✕' : '☰'}
+        </button>
+        <div className={`${styles.headerActions} ${menuOpen ? styles.open : ''}`}>
+          <LibraryBar trackCount={tracks.length} onScanned={setTracks} />
+          <ApiKeySetting />
+        </div>
+      </header>
       {progress && <ProgressBar done={progress.done} total={progress.total} />}
-      <LibraryBar trackCount={tracks.length} onScanned={setTracks} />
-      <ApiKeySetting />
-      <input value={searchText} onChange={handleSearch} placeholder="search tracks"></input>
-      <ul>
-        {searchValues.map(({ item }) => (
-          <li key={item.id}>
-            <button onClick={() => selectTrack(item)}>
-              {item.artist || 'Unknown'} - {item.title}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {current && (
-        <>
+
+      <main className={styles.content}>
+        <div className={styles.search}>
           <input
-            placeholder="Add track Description"
-            value={currentTrackDescription}
-            onChange={(e) => setCurrentTrackDescription(e.target.value)}
-          ></input>
-          <button onClick={saveDescription}>Save Description </button>
-          <p>
-            <Cover key={current.id} trackId={current.id} size={48} /> Now playing:{' '}
-            {current.artist || 'Unknown'} - {current.title} ({current.bpm} BPM, {current.key ?? '?'}
-            )
-          </p>
-        </>
-      )}
-      {current && <VibeInput vibe={vibe} onChange={setVibe} onApply={applyVibe} />}
-      {current && !suggestions && <p>Thinking…</p>}
-      {suggestions && <SuggestionCards result={suggestions} onPlay={selectTrack} />}
-    </main>
+            ref={searchInput}
+            className={styles.searchInput}
+            value={searchText}
+            onChange={handleSearch}
+            onKeyDown={handleSearchKeys}
+            placeholder={
+              current
+                ? 'Search the next track you play…  ( / )'
+                : "Search for the track that's playing…  ( / )"
+            }
+            disabled={tracks.length === 0}
+          />
+          {searchValues.length > 0 && (
+            <ul className={styles.results}>
+              {searchValues.map(({ item }, i) => (
+                <li key={item.id}>
+                  <button
+                    className={`${styles.result} ${i === activeIndex ? styles.active : ''}`}
+                    onClick={() => selectTrack(item)}
+                    onMouseEnter={() => setActiveIndex(i)}
+                  >
+                    <Cover trackId={item.id} size={36} />
+                    <span className="track-text">
+                      <span className="title">{item.title}</span>
+                      <span className="artist">{item.artist || 'Unknown artist'}</span>
+                    </span>
+                    <span className="pill">{Math.round(item.bpm)}</span>
+                    <KeyPill camelot={item.key} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {tracks.length === 0 ? (
+          <div className={styles.emptyState}>
+            <h2>Start with your music</h2>
+            <p>Choose a folder above. Every track gets analyzed for BPM, key and energy, once.</p>
+          </div>
+        ) : !current ? (
+          <div className={styles.emptyState}>
+            <h2>What's playing?</h2>
+            <p>Search for the track on your decks to get three picks for what comes next.</p>
+          </div>
+        ) : (
+          <div className={styles.layout}>
+            <section className={`panel ${styles.nowPlaying}`}>
+              <span className="label">Now playing</span>
+              <Cover key={current.id} trackId={current.id} size={160} className={styles.cover} />
+              <div className="track-text">
+                <span className={`title ${styles.title}`}>{current.title}</span>
+                <span className="artist">{current.artist || 'Unknown artist'}</span>
+              </div>
+              <div className="pills">
+                <span className="pill">{Math.round(current.bpm)} BPM</span>
+                <KeyPill camelot={current.key} />
+                <span className="pill">
+                  {Math.floor(current.durationSec / 60)}:
+                  {String(Math.round(current.durationSec % 60)).padStart(2, '0')}
+                </span>
+              </div>
+              {/* Small windows hide the notes behind this toggle */}
+              <button
+                className={`ghost small ${styles.notesToggle}`}
+                onClick={() => setNotesOpen((o) => !o)}
+              >
+                {notesOpen ? 'Hide notes' : '✎ Notes'}
+              </button>
+              <div className={`${styles.notes} ${notesOpen ? styles.open : ''}`}>
+                <textarea
+                  className={styles.description}
+                  placeholder="Your notes on this track (the AI reads these)…"
+                  value={currentTrackDescription}
+                  onChange={(e) => setCurrentTrackDescription(e.target.value)}
+                  rows={3}
+                />
+                {descriptionChanged && (
+                  <button className="primary small" onClick={saveDescription}>
+                    Save notes
+                  </button>
+                )}
+              </div>
+              <span className={`muted small ${styles.playedCount}`}>
+                {played.size} played this session
+              </span>
+            </section>
+
+            <div className={styles.next}>
+              <VibeInput vibe={vibe} onChange={setVibe} onApply={applyVibe} />
+              <SuggestionCards result={suggestions} onPlay={selectTrack} />
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
 

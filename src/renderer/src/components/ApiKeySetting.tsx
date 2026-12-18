@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import styles from './ApiKeySetting.module.css';
 
 /**
  * Lets the user enter their own Anthropic API key. Shows the input when no key is saved,
@@ -20,20 +21,38 @@ const ApiKeySetting = (): React.JSX.Element => {
     setEditing(false);
   };
 
-  if (hasKey && !editing) return <button onClick={() => setEditing(true)}>Change API key</button>;
+  if (hasKey && !editing) {
+    return (
+      <button className="ghost" onClick={() => setEditing(true)}>
+        API key ✓
+      </button>
+    );
+  }
 
   return (
-    <div>
+    <form
+      className={styles.apiKey}
+      onSubmit={(e) => {
+        e.preventDefault(); // stay on the page instead of reloading it
+        save();
+      }}
+    >
       <input
         type="password"
         value={key}
         onChange={(e) => setKey(e.target.value)}
         placeholder="Anthropic API key"
+        autoFocus={editing}
       />
-      <button onClick={save} disabled={!key.trim()}>
-        Save key
+      <button type="submit" disabled={!key.trim()}>
+        Save
       </button>
-    </div>
+      {hasKey && (
+        <button type="button" className="ghost" onClick={() => setEditing(false)}>
+          Cancel
+        </button>
+      )}
+    </form>
   );
 };
 

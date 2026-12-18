@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Track } from '../../../core/types';
+import styles from './LibraryBar.module.css';
 
 type Props = {
   /** How many tracks are in the library now. */
@@ -33,13 +34,12 @@ export function LibraryBar({ trackCount, onScanned }: Props): React.JSX.Element 
   };
 
   return (
-    <header className="library-bar">
-      <h1>Crate Digger</h1>
+    <div className={styles.library}>
       <span className="muted">{scanning ? 'Scanning…' : `${trackCount} tracks`}</span>
       <button onClick={chooseFolder} disabled={scanning}>
         {trackCount === 0 ? 'Choose music folder' : 'Add folder'}
       </button>
       {error && <p className="error">Scan failed: {error}</p>}
-    </header>
+    </div>
   );
 }

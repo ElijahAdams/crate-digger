@@ -17,8 +17,12 @@ function createWindow(): void {
   // Create the browser window.
   mainWindow = new BrowserWindow({
     title: 'Crate Digger',
-    width: 900,
-    height: 670,
+    width: 1100,
+    height: 760,
+    // Small minimums so it can sit as a narrow sidebar or a short strip next to DJ software
+    minWidth: 260,
+    minHeight: 260,
+    backgroundColor: '#0d0e12', // matches the app, so no white flash while loading
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
