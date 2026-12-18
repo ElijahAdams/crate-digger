@@ -1,13 +1,20 @@
-import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
-import type { Track } from '../../core/types';
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import type { SuggestionResult, Track } from '../../core/types';
 import { LibraryBar } from './components/LibraryBar';
 import ProgressBar from './components/ProgressBar';
+import SuggestionCards from './components/SuggestionCards';
+import VibeInput from './components/VibeInput';
+import Cover from './components/Cover';
 import Fuse from 'fuse.js';
 
 function App(): React.JSX.Element {
   const [tracks, setTracks] = useState<Track[]>([]);
   const [searchText, setSearchText] = useState<string>('');
   const [current, setCurrent] = useState<Track | null>(null);
+  const [played, setPlayed] = useState<Set<string>>(new Set());
+  const [suggestions, setSuggestions] = useState<SuggestionResult>();
+  const [vibe, setVibe] = useState<string>('');
+  const latestPick = useRef('');
 
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const fuse = useMemo(
@@ -45,9 +52,30 @@ function App(): React.JSX.Element {
   };
 
   // Clicking a result makes it the track playing now and closes the list.
-  const selectTrack = (track: Track) => {
+  const selectTrack = async (track: Track) => {
+    const updatedPlayed = current ? new Set(played).add(current.id) : played;
+    setPlayed(updatedPlayed);
     setCurrent(track);
     setSearchText('');
+
+    await fetchSuggestions(track.id, updatedPlayed, vibe);
+  };
+
+  // Shared by picking a track and by changing the vibe.
+  // Takes values as arguments so it never reads stale state from an older render.
+  const fetchSuggestions = async (trackId: string, playedIds: Set<string>, vibeText: string) => {
+    latestPick.current = trackId;
+    setSuggestions(undefined); // clear old cards while the model thinks
+    const llmSuggestions: SuggestionResult = await window.crate.getSuggestions(
+      trackId,
+      [...playedIds],
+      vibeText.trim() || undefined
+    );
+    if (latestPick.current === trackId) setSuggestions(llmSuggestions);
+  };
+
+  const applyVibe = (vibeText: string) => {
+    if (current) fetchSuggestions(current.id, played, vibeText);
   };
 
   return (
@@ -66,10 +94,13 @@ function App(): React.JSX.Element {
       </ul>
       {current && (
         <p>
-          Now playing: {current.artist || 'Unknown'} - {current.title} ({current.bpm} BPM,{' '}
-          {current.key ?? '?'})
+          <Cover key={current.id} trackId={current.id} size={48} /> Now playing:{' '}
+          {current.artist || 'Unknown'} - {current.title} ({current.bpm} BPM, {current.key ?? '?'})
         </p>
       )}
+      {current && <VibeInput vibe={vibe} onChange={setVibe} onApply={applyVibe} />}
+      {current && !suggestions && <p>Thinking…</p>}
+      {suggestions && <SuggestionCards result={suggestions} onPlay={selectTrack} />}
     </main>
   );
 }

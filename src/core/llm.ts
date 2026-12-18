@@ -75,7 +75,7 @@ export async function suggestNext(
   const { input_tokens, output_tokens } = response.usage;
   console.log(
     styleText(
-      'dim',
+      'yellow',
       `model: ${response.model}, tokens input: ${input_tokens}, output: ${output_tokens} \n`
     )
   );

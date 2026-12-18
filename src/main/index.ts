@@ -4,6 +4,9 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import icon from '../../resources/icon.png?asset';
 import { openDb } from '../core/store';
 import { registerIpc } from './ipc';
+import { handleCoverRequests, registerCoverScheme } from './covers';
+
+registerCoverScheme();
 
 // Kept here so IPC handlers can parent dialogs to it. null until created, or after it closes.
 let mainWindow: BrowserWindow | null = null;
@@ -63,6 +66,7 @@ app.whenReady().then(() => {
   const db = openDb(join(app.getPath('userData'), 'crate.db'));
   console.log('Library db:', join(app.getPath('userData'), 'crate.db'));
   registerIpc(db, () => mainWindow);
+  handleCoverRequests(db);
 
   createWindow();
 
