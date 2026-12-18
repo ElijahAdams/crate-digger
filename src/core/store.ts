@@ -149,3 +149,18 @@ export function findTrackByTitle(db: DatabaseSync, query: string): Track[] {
     .all(`%${query.trim()}%`);
   return rows.map(rowToTrack);
 }
+
+/**
+ * Saves the user's edits to a track and marks it as user-edited (source = 'user'),
+ * so rescans never overwrite it (upsertTrack skips user rows).
+ * @param db - Open database from openDb.
+ * @param id - The id of the track to change.
+ * @param edits - The fields to change. Only description for now.
+ */
+export function updateTrack(db: DatabaseSync, id: string, edits: { description: string }): void {
+  // Placeholders (?) are filled in order: description, then id. Never build SQL with ${...}.
+  db.prepare("UPDATE tracks SET description = ?, source = 'user' WHERE id = ?").run(
+    edits.description,
+    id
+  );
+}

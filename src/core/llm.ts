@@ -9,6 +9,18 @@ import type { FeaturePercentiles } from './recommend';
 const DEFAULT_MODEL = 'claude-opus-5-5';
 
 let client: Anthropic | undefined;
+/** Key handed in by the desktop app (from its saved settings). Wins over .env when set. */
+let appApiKey: string | undefined;
+
+/**
+ * Sets the API key to use from now on, e.g. after the user saves it in the app.
+ * Clears the cached client so the next call is made with the new key.
+ * @param key - The user's Anthropic API key, or undefined to fall back to .env.
+ */
+export function setApiKey(key: string | undefined): void {
+  appApiKey = key;
+  client = undefined;
+}
 
 /**
  * Loads .env into process.env once. Missing .env is fine (real env vars still work).
@@ -31,17 +43,18 @@ export function getModel(): string {
 }
 
 /**
- * Returns a shared Anthropic client using TEST_ANTHROPIC_API_KEY.
+ * Returns a shared Anthropic client. Uses the key from setApiKey (the desktop app),
+ * otherwise TEST_ANTHROPIC_API_KEY from .env (the CLI).
  * The key is passed explicitly so the SDK never falls back to ANTHROPIC_API_KEY.
  * @returns The client, created on first call.
- * @throws If TEST_ANTHROPIC_API_KEY is not set.
+ * @throws If neither key is set.
  */
 export function getClient(): Anthropic {
   if (client) return client;
   loadEnv();
-  const apiKey = process.env.TEST_ANTHROPIC_API_KEY;
+  const apiKey = appApiKey ?? process.env.TEST_ANTHROPIC_API_KEY;
   if (!apiKey) {
-    throw new Error('Missing TEST_ANTHROPIC_API_KEY. Add it to .env.');
+    throw new Error('No API key. Add one in the app, or TEST_ANTHROPIC_API_KEY in .env.');
   }
   client = new Anthropic({ apiKey });
   return client;

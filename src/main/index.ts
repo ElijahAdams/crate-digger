@@ -5,6 +5,8 @@ import icon from '../../resources/icon.png?asset';
 import { openDb } from '../core/store';
 import { registerIpc } from './ipc';
 import { handleCoverRequests, registerCoverScheme } from './covers';
+import { loadApiKey } from './settings';
+import { setApiKey } from '../core/llm';
 
 registerCoverScheme();
 
@@ -67,6 +69,7 @@ app.whenReady().then(() => {
   console.log('Library db:', join(app.getPath('userData'), 'crate.db'));
   registerIpc(db, () => mainWindow);
   handleCoverRequests(db);
+  setApiKey(loadApiKey()); // the saved key, if the user entered one
 
   createWindow();
 

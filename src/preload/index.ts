@@ -22,8 +22,11 @@ const crate: CrateApi = {
     return () => ipcRenderer.removeListener('library:scan-progress', listener);
   },
   getTracks: () => ipcRenderer.invoke('tracks:all'),
+  hasApiKey: () => ipcRenderer.invoke('settings:has-key'),
+  setApiKey: (key) => ipcRenderer.invoke('settings:set-key', key),
   getSuggestions: (currentId, playedIds, vibe) =>
-    ipcRenderer.invoke('suggest:get', currentId, playedIds, vibe)
+    ipcRenderer.invoke('suggest:get', currentId, playedIds, vibe),
+  updateTrack: (id, description) => ipcRenderer.invoke('track:update', id, description)
 };
 
 // contextBridge copies `crate` into the page's isolated world as window.crate.

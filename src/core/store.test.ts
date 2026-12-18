@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { getTrack, hasTrack, openDb, upsertTrack } from './store';
+import { getTrack, hasTrack, openDb, updateTrack, upsertTrack } from './store';
 import type { Track } from './types';
 
 const fakeTrack: Track = {
@@ -55,6 +55,16 @@ describe('store', () => {
     upsertTrack(db, { ...fakeTrack, bpm: 128 });
     const track = getTrack(db, 'test-1');
     expect(track?.bpm).toBe(124);
+    expect(track?.source).toBe('user');
+  });
+
+  test('updateTrack saves the description and survives a rescan', () => {
+    upsertTrack(db, fakeTrack);
+    updateTrack(db, 'test-1', { description: 'peak-time banger' });
+    upsertTrack(db, { ...fakeTrack, description: '' }); // a rescan writes the analysis again
+
+    const track = getTrack(db, 'test-1');
+    expect(track?.description).toBe('peak-time banger');
     expect(track?.source).toBe('user');
   });
 });

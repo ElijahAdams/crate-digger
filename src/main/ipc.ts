@@ -20,11 +20,13 @@
  */
 import { dialog, ipcMain, type BrowserWindow } from 'electron';
 import type { DatabaseSync } from 'node:sqlite';
-import { getAllTracks, getTrack } from '../core/store';
+import { getAllTracks, getTrack, updateTrack } from '../core/store';
 import { scanFolder } from '../core/scan';
 import { filterCandidates, rankCandidates, toPercentiles } from '../core/recommend';
 import { getSuggestions } from '../core/suggest';
 import type { SuggestionResult, Track } from '../core/types';
+import { setApiKey } from '../core/llm';
+import { loadApiKey, saveApiKey } from './settings';
 import { styleText } from 'node:util';
 
 /**
@@ -80,5 +82,23 @@ export function registerIpc(db: DatabaseSync, getWindow: () => BrowserWindow | n
     }
   );
 
-  // TODO: 'track:update' for saving user edits such as the description.
+  // Whether the user has saved an API key. Answers true/false only: the key never goes back to the page.
+  ipcMain.handle('settings:has-key', (): boolean => loadApiKey() !== undefined);
+
+  // Saves a new key (encrypted) and switches the model client to it right away.
+  ipcMain.handle('settings:set-key', (_event, key: string): void => {
+    if (typeof key !== 'string' || !key.trim()) throw new Error('Empty API key');
+    saveApiKey(key);
+    setApiKey(key.trim());
+  });
+
+  ipcMain.handle(
+    'track:update',
+    async (_event, id: string, description: string): Promise<Track> => {
+      updateTrack(db, id, { description });
+      const updatedTrack = getTrack(db, id);
+      if (!updatedTrack) throw new Error(`Updated Track not found: ${id}`);
+      return updatedTrack;
+    }
+  );
 }

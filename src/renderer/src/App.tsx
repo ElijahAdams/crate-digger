@@ -5,6 +5,7 @@ import ProgressBar from './components/ProgressBar';
 import SuggestionCards from './components/SuggestionCards';
 import VibeInput from './components/VibeInput';
 import Cover from './components/Cover';
+import ApiKeySetting from './components/ApiKeySetting';
 import Fuse from 'fuse.js';
 
 function App(): React.JSX.Element {
@@ -14,6 +15,7 @@ function App(): React.JSX.Element {
   const [played, setPlayed] = useState<Set<string>>(new Set());
   const [suggestions, setSuggestions] = useState<SuggestionResult>();
   const [vibe, setVibe] = useState<string>('');
+  const [currentTrackDescription, setCurrentTrackDescription] = useState<string>('');
   const latestPick = useRef('');
 
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -57,6 +59,7 @@ function App(): React.JSX.Element {
     setPlayed(updatedPlayed);
     setCurrent(track);
     setSearchText('');
+    setCurrentTrackDescription(track.description ?? '');
 
     await fetchSuggestions(track.id, updatedPlayed, vibe);
   };
@@ -78,10 +81,18 @@ function App(): React.JSX.Element {
     if (current) fetchSuggestions(current.id, played, vibeText);
   };
 
+  const saveDescription = async () => {
+    if (!current) return;
+    const updatedTrack = await window.crate.updateTrack(current.id, currentTrackDescription);
+    setTracks((prev) => prev.map((item) => (item.id === updatedTrack.id ? updatedTrack : item)));
+    setCurrent(updatedTrack);
+  };
+
   return (
     <main className="app">
       {progress && <ProgressBar done={progress.done} total={progress.total} />}
       <LibraryBar trackCount={tracks.length} onScanned={setTracks} />
+      <ApiKeySetting />
       <input value={searchText} onChange={handleSearch} placeholder="search tracks"></input>
       <ul>
         {searchValues.map(({ item }) => (
@@ -93,10 +104,19 @@ function App(): React.JSX.Element {
         ))}
       </ul>
       {current && (
-        <p>
-          <Cover key={current.id} trackId={current.id} size={48} /> Now playing:{' '}
-          {current.artist || 'Unknown'} - {current.title} ({current.bpm} BPM, {current.key ?? '?'})
-        </p>
+        <>
+          <input
+            placeholder="Add track Description"
+            value={currentTrackDescription}
+            onChange={(e) => setCurrentTrackDescription(e.target.value)}
+          ></input>
+          <button onClick={saveDescription}>Save Description </button>
+          <p>
+            <Cover key={current.id} trackId={current.id} size={48} /> Now playing:{' '}
+            {current.artist || 'Unknown'} - {current.title} ({current.bpm} BPM, {current.key ?? '?'}
+            )
+          </p>
+        </>
       )}
       {current && <VibeInput vibe={vibe} onChange={setVibe} onApply={applyVibe} />}
       {current && !suggestions && <p>Thinking…</p>}

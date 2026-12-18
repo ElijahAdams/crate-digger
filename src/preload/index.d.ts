@@ -13,6 +13,10 @@ export interface CrateApi {
   onScanProgress(callback: (done: number, total: number) => void): () => void;
   /** Every track in the library. */
   getTracks(): Promise<Track[]>;
+  /** Whether an API key has been saved in the app. */
+  hasApiKey(): Promise<boolean>;
+  /** Saves the user's Anthropic API key (encrypted) and starts using it. */
+  setApiKey(key: string): Promise<void>;
   /**
    * Suggests the next tracks after the current one.
    * @param currentId - Id of the track playing now.
@@ -20,6 +24,12 @@ export interface CrateApi {
    * @param vibe - Optional steering text, e.g. "go darker".
    */
   getSuggestions(currentId: string, playedIds: string[], vibe?: string): Promise<SuggestionResult>;
+  /**
+   * Updates a track
+   * @param id - Id of the track to update
+   * @param description - Description to add to the track
+   */
+  updateTrack(id: string, description: string): Promise<Track>;
 }
 
 declare global {
